@@ -103,6 +103,11 @@ export class SwitchController {
     this.spin({ from, to, dir, box: fitted }, { x: 0, v: 0 }, dir);
   }
 
+  /** Switch to the next (`1`) or previous (`-1`) Book from the one the controller is on or heading to, not React's copy (#9). */
+  step(dir: 1 | -1, box: Box) {
+    this.request(this.index + dir, box);
+  }
+
   /**
    * A vertical drag: the cube follows the finger (a drag of the Book's height is a quarter turn, held back past the
    * first or last Book), and on release completes the Switch or springs back. A drag that starts during a Switch or

@@ -14,7 +14,7 @@ Every UI building block (dropdown, dialog, sheet, popover, button, tooltip, …)
 
 The owner's Mac has 16 GB: run one production server at a time, and stop it when its step is done.
 
-`pnpm e2e`, `pnpm e2e:real` and `pnpm frames` choose their own port per worktree (from the checkout's path; the main checkout keeps 3100 and 3200), so worktrees never share a server. Don't pick a port by hand with `E2E_PORT`. To stop a leftover e2e server, run `pnpm e2e:stop`: it stops only this worktree's. Never kill servers with `lsof … | xargs kill` or `pkill`.
+`pnpm e2e`, `pnpm e2e:real` and `pnpm frames` choose their own port per worktree (from the checkout's path; the main checkout keeps 3100 and 3200), so worktrees rarely share a port. Don't pick a port by hand with `E2E_PORT`, with one exception: when two worktrees hash to the same port, the run stops before testing and names the other checkout whose server holds it; then set `E2E_PORT` to a free port for that run (for example `E2E_PORT=3150 pnpm e2e`). To stop a leftover e2e server, run `pnpm e2e:stop`: it stops only this worktree's, and leaves another checkout's server on the same port alone. Never kill servers with `lsof … | xargs kill` or `pkill`.
 
 ## Privacy
 

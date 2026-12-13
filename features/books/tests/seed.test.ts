@@ -5,7 +5,15 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { bookJsonSchema, manifestSchema, referencedKeys, type BookJson } from '../src/index.ts';
-import { DRAFT_KEY, PUBLISHED_KEY, folderStorage, readPublished, seed, unreferencedPublicFiles } from '../src/node.ts';
+import {
+  DRAFT_KEY,
+  PUBLISHED_KEY,
+  folderStorage,
+  readDraft,
+  readPublished,
+  seed,
+  unreferencedPublicFiles,
+} from '../src/node.ts';
 
 const details = (over: Partial<BookJson> = {}): BookJson => ({
   id: 'b1',
@@ -85,6 +93,15 @@ describe('seed: Book folders → store', { timeout: 30_000 }, () => {
     // per Book: 3 images × 1 size, plus 2 Cover thumbnails; × AVIF + WebP
     expect(referenced).toHaveLength(2 * (3 + 2) * 2);
     expect(two!.pages.map((p) => p.hash)).not.toContain(hash(Buffer.from(svg(4))));
+  });
+
+  it('gives every Book the updatedAt it is passed, in both documents, instead of now (#7)', async () => {
+    await bookFolder('book-one', details(), { '001.svg': svg(1), '002.svg': svg(2) });
+    await bookFolder('book-two', details({ id: 'b2', slug: 'book-two', shelfOrder: 1 }), { '01.svg': svg(3) });
+    await seed(originals, store, { updatedAt: '2026-01-01T00:00:00.000Z' });
+    const content = folderStorage(join(store, 'content'));
+    for (const doc of [await readPublished(content), await readDraft(content)])
+      expect(doc.books.map((b) => b.updatedAt)).toEqual(['2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z']);
   });
 
   it("takes each Book's tone from its Cover's main colour, and gives the same tone on a reseed", async () => {
