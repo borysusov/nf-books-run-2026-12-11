@@ -189,3 +189,47 @@ test('a 0×0 box never leaves a queued Switch fitted wrong (#291)', () => {
   until(c, () => !!c.switching?.settled);
   expect([c.index, c.shown]).toEqual([0, 0]);
 });
+
+test('two steps with no React render between them Switch two Books (#9)', () => {
+  // both steps arrive before the Book screen re-renders: each is measured from the controller's own Book
+  const c = make(4);
+  c.step(1, BOX);
+  expect(c.index).toBe(1);
+  expect(c.switching).toMatchObject({ from: 0, to: 1, dir: 1, settled: false });
+  c.step(1, BOX); // the Book after the one the cube is heading to, not Book 1 again
+  expect(c.index).toBe(1); // queued: one Switch at a time
+  until(c, () => c.index === 2 && !!c.switching?.settled);
+  expect(c.switching).toMatchObject({ from: 1, to: 2, dir: 1, settled: true });
+  expect(c.shown).toBe(2);
+
+  // and back: two steps up from Book 2 end on Book 0
+  c.ready();
+  c.step(-1, BOX);
+  c.step(-1, BOX);
+  until(c, () => c.index === 0 && !!c.switching?.settled);
+  expect(c.switching).toMatchObject({ from: 1, to: 0, dir: -1, settled: true });
+  expect(c.shown).toBe(0);
+});
+
+test('a step made just after a queued Switch has started is measured from the controller’s current Book (#9)', () => {
+  const c = make(4);
+  c.request(1, BOX);
+  frames(c, 3);
+  c.request(2, BOX); // queued until the first Switch settles
+  until(c, () => c.switching?.to === 2 && !c.switching.settled);
+  // the queued Switch from Book 1 to Book 2 has just started; React may still show Book 1
+  expect(c.switching).toMatchObject({ from: 1, to: 2, dir: 1, settled: false });
+  expect(c.index).toBe(2);
+  // a step back is measured from Book 2: it turns this cube back to Book 1, never queues Book 0
+  c.step(-1, BOX);
+  expect(c.index).toBe(1);
+  expect(c.switching).toMatchObject({ from: 1, to: 2, dir: 1, settled: false });
+  const seen: number[] = [];
+  for (let i = 0; i < 600 && c.switching; i++) {
+    c.tick(1 / 60);
+    if (c.switching) seen.push(c.switching.to);
+  }
+  expect(c.switching).toBeNull();
+  expect([c.index, c.shown]).toEqual([1, 1]);
+  expect(seen).not.toContain(0);
+});
