@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { booksStore } from './books-store.mjs';
+import { motionHeadings } from './frames-headings.mjs';
 import { regressed, throttled } from './regression.mjs';
 
 const { chromium } = createRequire(import.meta.url)('@playwright/test');
@@ -293,17 +294,12 @@ const after = await served(SITE, measure);
 
 const runs = (rs, key) => rs.map((r) => r[key]).join(' ');
 const worse = (a, b) => (b > a ? '  ← worse' : '');
-const MOTIONS = {
-  opening: 'Opening: a tap on a Shelf Cover',
-  cover: 'Cover Turn: ArrowRight on a closed Book',
-  forward: `Page Turns forward: ${PAGE_TURNS} ArrowRight after the Cover Turn, the longest gap of any and their frames added`,
-  back: `Page Turns back: ${PAGE_TURNS} ArrowLeft after those, the longest gap of any and their frames added`,
-};
+const HEADINGS = motionHeadings({ pageTurns: PAGE_TURNS, frames: FRAMES, runs: RUNS });
 const recorded = (motion) => (motion === 'forward' || motion === 'back' ? FRAMES * PAGE_TURNS : FRAMES);
 // every compared row: a title, then per size the rows' labels and runs, and the frames one run recorded
 const sections = [
-  ...Object.entries(MOTIONS).map(([motion, title]) => ({
-    title: `${title}; rAF gaps over ${recorded(motion)} frames, ${RUNS} runs per Book`,
+  ...Object.entries(HEADINGS).map(([motion, title]) => ({
+    title,
     frames: recorded(motion),
     rows: Object.entries(before.motions[motion]).flatMap(([size, books]) =>
       books.map((rs, i) => ({
