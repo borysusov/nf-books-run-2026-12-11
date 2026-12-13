@@ -19,7 +19,10 @@ const URL = `http://localhost:${PORT}`;
 const BASE = process.argv[2] ?? 'origin/main';
 const RUNS = 3; // runs of each motion per Book and size: one stall can be chance, the same one three times is not
 const PAGE_TURNS = 2; // forward, then as many back: a short run of each, after the Cover Turn
-const TURN_SETTLE = 1500; // ms after a Turn's counter moves before the next: its spring at rest
+// ms after a Turn's counter moves before the next (#6): the counter moves with the key, and the FRAMES gaps take 0.5 to
+// 1 s from it, so the spring (ω 16, ζ 1) is at rest about 1.06 s after the key, before this ends at either refresh rate
+const TURN_SETTLE = 700;
+const SWITCH_SETTLE = 1500; // ms after the cube goes before the next Switch: the curl in place and idle
 const FRAMES = 60; // rAF gaps one run of a motion records
 const STALL = 25; // ms: a rAF gap longer than this is a dropped frame the eye sees
 const LOCALES = ['en', 'be', 'ru', 'pl']; // the Title rows differ between Books in some Site languages only (#253)
@@ -140,7 +143,7 @@ async function switches(page, paths) {
   for (const { key, at, to } of shelfWalk(paths.length)) {
     out[`${at}→${to}`] = await gaps(page, () => page.keyboard.press(key));
     await page.waitForFunction(() => !document.querySelector('.cube'), null, { timeout: 10_000 });
-    await wait(TURN_SETTLE); // the curl in place and idle before the next Switch
+    await wait(SWITCH_SETTLE);
   }
   return out;
 }
